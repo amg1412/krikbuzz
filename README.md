@@ -16,4 +16,4 @@ npm run dev
 
 Configure `.env` before starting, then open <http://localhost:5173>.
 
-Vercel requires only `JWT_SECRET` (at least 32 random characters). Demo accounts and chat are temporary on Vercel.
+Public scores work without configuration. Set `JWT_SECRET` (at least 32 random characters) on Vercel to enable accounts. Demo accounts and chat are temporary there.

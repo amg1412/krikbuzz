@@ -1,7 +1,11 @@
 import { randomBytes } from 'node:crypto';
 
+export function sessionSecretConfigured(value: string | undefined): value is string {
+  return Boolean(value && value.length >= 32 && !/replace-with|local-development-secret/i.test(value));
+}
+
 export function sessionSecret(value: string | undefined, production: boolean) {
-  if (value && value.length >= 32 && !/replace-with|local-development-secret/i.test(value)) return value;
+  if (sessionSecretConfigured(value)) return value;
   if (production) throw new Error('JWT_SECRET must contain at least 32 characters and cannot be a placeholder.');
   return randomBytes(32).toString('hex');
 }

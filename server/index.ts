@@ -12,7 +12,7 @@ import type { PushSubscription as WebPushSubscription } from 'web-push';
 
 import { type Ball, scoreInnings, inningsComplete, simulateDelivery } from './cricket.js';
 import { createDemoFeed } from './demo-feed.js';
-import { sessionSecret, browserOriginAllowed, validPushSubscription } from './security.js';
+import { sessionSecret, sessionSecretConfigured, browserOriginAllowed, validPushSubscription } from './security.js';
 
 type Role = 'fan' | 'admin';
 type User = { id: string; email: string; name: string; passwordHash: string; role: Role };
@@ -35,7 +35,7 @@ const chatRates = new Map<string, number[]>();
 const port = Number(process.env.PORT ?? 3001);
 const isVercel = process.env.VERCEL === '1';
 const production = isVercel || process.env.NODE_ENV === 'production';
-const jwtSecret = sessionSecret(process.env.JWT_SECRET, production);
+const jwtSecret = production && !sessionSecretConfigured(process.env.JWT_SECRET) ? null : sessionSecret(process.env.JWT_SECRET, production);
 const allowedOrigins = (process.env.APP_ORIGINS ?? '').split(',').map((value) => value.trim()).filter(Boolean);
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 const dataDir = path.resolve(process.env.DATA_DIR ?? path.resolve(dirname, '../data'));
@@ -121,9 +121,11 @@ function publicUser(user: User) {
   return { id: user.id, email: user.email, name: user.name, role: user.role };
 }
 function signToken(user: User) {
+  if (!jwtSecret) throw new Error('Account authentication is not configured.');
   return jwt.sign({ sub: user.id, ...(isVercel ? { fan: publicUser(user) } : {}) }, jwtSecret, { algorithm: 'HS256', expiresIn: '14d' });
 }
 function authenticate(req: AuthedRequest, res: Response, next: NextFunction) {
+  if (!jwtSecret) return res.status(503).json({ error: 'Account sign-in is temporarily unavailable.', code: 'AUTH_NOT_CONFIGURED' });
   const token = req.headers.authorization?.replace(/^Bearer\s+/i, '');
   if (!token) return res.status(401).json({ error: 'Sign in to continue.' });
   try {
@@ -319,7 +321,11 @@ async function isAbusive(text: string) {
 }
 
 app.use((_req, _res, next) => { if (isVercel) syncTimedFeed(); next(); });
-app.get('/api/health', (_req, res) => res.json({ status: 'ok', instanceId, hub: 'local', storage: isVercel ? 'temporary' : 'file' }));
+app.get('/api/health', (_req, res) => res.json({ status: 'ok', instanceId, hub: 'local', storage: isVercel ? 'temporary' : 'file', authentication: jwtSecret ? 'enabled' : 'unavailable', ...(!jwtSecret ? { configurationIssues: ['JWT_SECRET'] } : {}) }));
+app.use('/api/auth', (_req, res, next) => {
+  if (!jwtSecret) return res.status(503).json({ error: 'Account sign-in is temporarily unavailable.', code: 'AUTH_NOT_CONFIGURED' });
+  next();
+});
 app.post('/api/auth/signup', asyncRoute(async (req, res) => {
   const { email, password, name } = req.body ?? {};
   if (typeof email !== 'string' || typeof password !== 'string' || typeof name !== 'string' || !/^\S+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || email.length > 254 || password.length < 8 || Buffer.byteLength(password) > 72 || name.trim().length < 1) {
@@ -340,7 +346,7 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
 }));
 app.get('/api/auth/me', authenticate, (req: AuthedRequest, res) => res.json({ user: req.user }));
 app.get('/api/push/vapid-public-key', (_req, res) => res.json({ enabled: Boolean(vapidPublicKey), publicKey: vapidPublicKey || null }));
-app.get('/api/matches', (_req, res) => res.json({ matches: [{ ...match, ...scoreboard(), temporaryAccounts: isVercel }] }));
+app.get('/api/matches', (_req, res) => res.json({ matches: [{ ...match, ...scoreboard(), temporaryAccounts: isVercel, authenticationEnabled: Boolean(jwtSecret) }] }));
 app.get('/api/matches/:id/balls', (req, res) => {
   if (!matchExists(String(req.params.id), res)) return;
   const since = Math.max(0, Number.parseInt(String(req.query.since ?? '0'), 10) || 0);

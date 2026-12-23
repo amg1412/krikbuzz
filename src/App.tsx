@@ -4,7 +4,7 @@ import { Activity, ArrowUpRight, BadgeCheck, Bell, Bot, ChevronDown, ChevronRigh
 type User = { id: string; email: string; name: string; role: 'fan' | 'admin' };
 import { type Ball, scoreInnings } from '../server/cricket';
 type ChatMessage = { id: string; userId: string; userName: string; text: string; createdAt: string };
-type Match = { temporaryAccounts?: boolean; id: string; title: string; format: string; venue: string; status: string; innings: number; runs: number; wickets: number; legalBalls: number; overs: string; runRate: string; teams: { name: string; short: string; flag: string; color: string }[] };
+type Match = { authenticationEnabled?: boolean; temporaryAccounts?: boolean; id: string; title: string; format: string; venue: string; status: string; innings: number; runs: number; wickets: number; legalBalls: number; overs: string; runRate: string; teams: { name: string; short: string; flag: string; color: string }[] };
 type Leader = { userId: string; name: string; points: number };
 type InningsSummary = { innings: number; summary: string; highlights: string[]; createdAt: string };
 type SpeechResultEvent = { results: ArrayLike<ArrayLike<{ transcript: string }>> };
@@ -152,7 +152,10 @@ export default function App() {
   const inningsBalls = useMemo(() => balls.filter((ball) => ball.innings === currentInnings), [balls, currentInnings]);
   const score = useMemo(() => scoreInnings(balls, currentInnings), [balls, currentInnings]);
 
-  const openAuth = (mode: 'login' | 'signup' = 'login') => { setAuthMode(mode); setAuthOpen(true); };
+  const openAuth = (mode: 'login' | 'signup' = 'login') => {
+    if (match?.authenticationEnabled === false) { notify('Account sign-in is temporarily unavailable. You can still follow the match.'); return; }
+    setAuthMode(mode); setAuthOpen(true);
+  };
   const notify = (text: string) => { setToast(text); window.setTimeout(() => setToast(''), 3000); };
   const handleAuth = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setBusy('auth');
