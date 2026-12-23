@@ -17,7 +17,8 @@
     "account:demo": "node scripts/create-demo-account.mjs",
     "test:vercel": "TEST_VERCEL=1 node scripts/cluster-test.mjs",
     "account:admin": "node scripts/promote-admin.mjs",
-    "clean": "node -e \"for (const dir of ['dist','dist-server','.vite','coverage']) require('node:fs').rmSync(dir, {recursive:true,force:true})\""
+    "clean": "node -e \"for (const dir of ['dist','dist-server','.vite','coverage']) require('node:fs').rmSync(dir, {recursive:true,force:true})\"",
+    "test:startup": "node scripts/startup-test.mjs"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

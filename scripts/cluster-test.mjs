@@ -34,7 +34,8 @@ redis.on('error', () => {});
 try {
   run(process.env.REDIS_SERVER_BIN ?? 'redis-server', ['--bind', '127.0.0.1', '--port', String(redisPort), '--save', '', '--appendonly', 'no', '--dir', root]);
   await waitFor(async () => { if (!redis.isOpen) await redis.connect(); return redis.isReady; }, 'Redis startup');
-  const servers = ports.map((port) => run(process.execPath, ['--import', 'tsx', vercelMode ? 'scripts/vercel-test-server.mjs' : 'server/index.ts'], {
+  const serverArgs = vercelMode && process.env.TEST_FUNCTION_ENTRY ? ['scripts/vercel-test-server.mjs'] : ['--import', 'tsx', vercelMode ? 'scripts/vercel-test-server.mjs' : 'server/index.ts'];
+  const servers = ports.map((port) => run(process.execPath, serverArgs, {
     VERCEL: vercelMode ? '1' : '', JWT_SECRET: 'cluster-test-secret-only-at-least-32-characters', PORT: String(port), REDIS_URL: `redis://127.0.0.1:${redisPort}`, DATA_DIR: vercelMode ? '/proc/krikbuzz-no-files' : path.join(root, String(port)),
     ADMIN_EMAIL: 'cluster@example.com', SIMULATION_INTERVAL_MS: '25', GROQ_API_KEY: '', VAPID_PUBLIC_KEY: '', VAPID_PRIVATE_KEY: '',
   }));

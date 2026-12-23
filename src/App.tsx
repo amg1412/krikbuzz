@@ -20,8 +20,9 @@ const decodeVapidKey = (value: string) => {
 };
 const api = async (path: string, init: RequestInit = {}, token = localStorage.getItem(tokenKey)) => {
   const response = await fetch(path, { ...init, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init.headers } });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error ?? 'Something went wrong. Please try again.');
+  const result = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(result?.error ?? (response.status >= 500 ? 'The match service is temporarily unavailable. Please try again shortly.' : 'Something went wrong. Please try again.'));
+  if (!response.headers.get('content-type')?.includes('application/json') || !result || typeof result !== 'object') throw new Error('The match service returned an unexpected response. Please try again shortly.');
   return result;
 };
 const formatOver = (ball: Ball) => `${ball.over}.${ball.ball}`;
@@ -73,16 +74,24 @@ export default function App() {
       if (cached?.messages) setMessages(cached.messages);
       if (cached?.summary) setSummary(cached.summary);
     } catch { localStorage.removeItem(scoreCacheKey); }
-    const refresh = () => Promise.all([api('/api/matches'), api('/api/matches/demo/leaderboard'), api('/api/matches/demo/chat'), api('/api/matches/demo/summary')])
-      .then(([matchesResult, leaderboardResult, chatResult, summaryResult]) => {
+    const refresh = async () => {
+      try {
+        const matchesResult = await api('/api/matches');
         if (cancelled) return;
-        setMatch(matchesResult.matches[0]);
-        setLeaders(leaderboardResult.leaderboard);
-        setMessages(chatResult.messages);
-        setSummary(summaryResult.summary);
+        const activeMatch = matchesResult.matches?.[0] as Match | undefined;
+        if (!activeMatch) throw new Error('Match details are currently unavailable. Please try again shortly.');
+        setMatch(activeMatch);
+        setError('');
         setOffline(false);
-      })
-      .catch((cause: Error) => { if (!cancelled) { setOffline(true); if (!localStorage.getItem(scoreCacheKey)) setError(cause.message); } });
+        const results = await Promise.allSettled([api('/api/matches/demo/leaderboard'), api('/api/matches/demo/chat'), api('/api/matches/demo/summary')]);
+        if (cancelled) return;
+        if (results[0].status === 'fulfilled') setLeaders(results[0].value.leaderboard);
+        if (results[1].status === 'fulfilled') setMessages(results[1].value.messages);
+        if (results[2].status === 'fulfilled') setSummary(results[2].value.summary);
+      } catch (cause) {
+        if (!cancelled) { setOffline(!navigator.onLine); setError((cause as Error).message); }
+      }
+    };
     void refresh();
     const token = localStorage.getItem(tokenKey);
     if (token) api('/api/auth/me', {}, token).then((result) => { if (!cancelled) setUser(result.user); }).catch(() => { localStorage.removeItem(tokenKey); localStorage.removeItem(userKey); });
@@ -113,7 +122,7 @@ export default function App() {
       if (closed) return;
       const scheme = location.protocol === 'https:' ? 'wss:' : 'ws:';
       socket = new WebSocket(`${scheme}//${location.host}/ws?matchId=demo&since=${lastSeq.current}`);
-      socket.onopen = () => { attempts = 0; setOnline(true); setOffline(false); setError(''); };
+      socket.onopen = () => { attempts = 0; setOnline(true); setOffline(false); };
       socket.onclose = () => { setOnline(false); if (!closed) retryTimer = window.setTimeout(connect, Math.min(8000, 700 * 2 ** attempts++)); };
       socket.onerror = () => setOnline(false);
       socket.onmessage = (event) => {
@@ -231,7 +240,7 @@ export default function App() {
   const inningsOrdinal = currentInnings % 2 ? '1ST' : '2ND';
   const batters = score.batters;
 
-  if (!match) return <div className="loading-screen"><div className="brand-mark">K</div><span>Getting the ground ready…</span></div>;
+  if (!match) return <div className="loading-screen"><div className="brand-mark">K</div>{error ? <div className="startup-error" role="alert"><strong>We couldn’t load the match</strong><p>{error}</p><button className="sign-in" onClick={() => window.location.reload()}>Try again</button></div> : <span>Getting the ground ready…</span>}</div>;
   return <div className="app-shell">
     <header className="topbar">
       <a className="brand" href="#home" aria-label="Krikbuzz Live home"><span className="brand-mark">K</span><span className="brand-name">krikbuzz<span>live</span></span></a>

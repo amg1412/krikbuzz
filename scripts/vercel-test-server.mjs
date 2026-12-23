@@ -1,3 +1,3 @@
-// Exercise the exported Vercel HTTP server with VERCEL=1 in the cluster test.
-import server from '../api/server.ts';
+// Exercise the source or packaged Vercel entry point with VERCEL=1.
+const { default: server } = await import(process.env.TEST_FUNCTION_ENTRY ?? '../api/server.ts');
 server.listen(Number(process.env.PORT), '127.0.0.1');

@@ -6,3 +6,5 @@
 @media(max-width:680px){.heading-status{align-items:flex-end;flex-direction:column}.offline-badge{font-size:7px;padding:6px 7px}.summary-highlights{grid-template-columns:1fr;gap:6px}.summary-highlights li{padding:7px 8px}.innings-summary-card{padding:13px 14px}.summary-copy{font-size:9px}}
 
 .auth-actions{display:flex;align-items:center;gap:8px}.register-button{background:var(--green);border-color:var(--green);color:#fff}@media(max-width:400px){.auth-actions{gap:5px}.auth-actions .sign-in{padding:0 8px;font-size:10px}.auth-actions .register-button svg{display:none}}
+
+.startup-error{max-width:340px;padding:20px;line-height:1.6}.startup-error strong{color:var(--ink);font-size:16px}.startup-error p{margin:8px 0 16px}.startup-error button{justify-content:center}
