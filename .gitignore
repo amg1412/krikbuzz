@@ -34,3 +34,11 @@ service-account*.json
 Thumbs.db
 .idea/
 .vscode/
+
+# Optional local tooling, deployment alternatives, and review notes
+/.dockerignore
+/Dockerfile
+/compose.yaml
+/nginx.conf
+/SECURITY_REVIEW.md
+/.github/copilot-instructions.md
