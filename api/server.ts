@@ -10,7 +10,6 @@ function loadBackend() {
 function configurationIssues() {
   if (process.env.VERCEL !== '1') return [];
   const issues: string[] = [];
-  if (!process.env.REDIS_URL) issues.push('REDIS_URL');
   const secret = process.env.JWT_SECRET;
   if (!secret || secret.length < 32 || /replace-with|local-development-secret/i.test(secret)) issues.push('JWT_SECRET');
   return issues;
@@ -25,11 +24,11 @@ function unavailable() {
 }
 function logStartupError(context: string, error: unknown) {
   let detail = error instanceof Error ? `${error.name}: ${error.message}` : 'Unknown error';
-  for (const key of ['REDIS_URL', 'JWT_SECRET', 'GROQ_API_KEY', 'VAPID_PRIVATE_KEY']) {
+  for (const key of ['JWT_SECRET', 'GROQ_API_KEY', 'VAPID_PRIVATE_KEY']) {
     const value = process.env[key];
     if (value) detail = detail.split(value).join('[redacted]');
   }
-  detail = detail.replace(/(?:rediss?|https?):\/\/[^\s]+/g, '[redacted service URL]');
+  detail = detail.replace(/[a-z][a-z0-9+.-]*:\/\/[^\s]+/gi, '[redacted service URL]');
   console.error(context, { detail, configurationIssues: configurationIssues() });
 }
 const gateway = createServer(async (request, response) => {

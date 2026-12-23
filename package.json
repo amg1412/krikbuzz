@@ -13,9 +13,8 @@
     "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.server.json --noEmit",
     "test:live": "node scripts/live-load-test.mjs",
     "test": "node --import tsx --test server/*.test.ts",
-    "test:cluster": "node scripts/cluster-test.mjs",
     "account:demo": "node scripts/create-demo-account.mjs",
-    "test:vercel": "TEST_VERCEL=1 node scripts/cluster-test.mjs",
+    "test:vercel": "node scripts/vercel-smoke-test.mjs",
     "account:admin": "node scripts/promote-admin.mjs",
     "clean": "node -e \"for (const dir of ['dist','dist-server','.vite','coverage']) require('node:fs').rmSync(dir, {recursive:true,force:true})\"",
     "test:startup": "node scripts/startup-test.mjs"
@@ -28,7 +27,6 @@
     "lucide-react": "^0.468.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "redis": "^6.4.0",
     "web-push": "^4.0.0",
     "ws": "^8.18.0"
   },

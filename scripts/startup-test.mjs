@@ -5,7 +5,7 @@ import { once } from 'node:events';
 const port = Number(process.env.TEST_STARTUP_PORT ?? 13011);
 async function check(env, expectedCode, expectedIssues) {
   const args = process.env.TEST_FUNCTION_ENTRY ? ['scripts/vercel-test-server.mjs'] : ['--import', 'tsx', 'scripts/vercel-test-server.mjs'];
-  const child = spawn(process.execPath, args, { env: { ...process.env, VERCEL: '1', PORT: String(port), REDIS_URL: '', JWT_SECRET: '', ...env }, stdio: 'ignore' });
+  const child = spawn(process.execPath, args, { env: { ...process.env, VERCEL: '1', PORT: String(port), JWT_SECRET: '', ...env }, stdio: 'ignore' });
   try {
     let response;
     for (let attempt = 0; attempt < 100; attempt++) {
@@ -24,7 +24,6 @@ async function check(env, expectedCode, expectedIssues) {
     if (child.exitCode === null && child.signalCode === null) { child.kill('SIGTERM'); await once(child, 'exit'); }
   }
 }
-await check({}, 'BACKEND_NOT_CONFIGURED', ['REDIS_URL', 'JWT_SECRET']);
-await check({ REDIS_URL: 'redis://127.0.0.1:1', JWT_SECRET: 'replace-with-at-least-32-random-characters' }, 'BACKEND_NOT_CONFIGURED', ['JWT_SECRET']);
-await check({ REDIS_URL: 'redis://127.0.0.1:1', JWT_SECRET: 'test-secret-only-at-least-32-characters' }, 'BACKEND_STARTUP_FAILED');
-console.log('Missing configuration, invalid JWT secret, unavailable Redis, and repeated failed requests: passed');
+await check({}, 'BACKEND_NOT_CONFIGURED', ['JWT_SECRET']);
+await check({ JWT_SECRET: 'replace-with-at-least-32-random-characters' }, 'BACKEND_NOT_CONFIGURED', ['JWT_SECRET']);
+console.log('Missing or invalid JWT secrets return safe errors without terminating the function: passed');

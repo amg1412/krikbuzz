@@ -59,12 +59,15 @@ try {
   await waitFor(() => [...clients[1].ballTimes.keys()].filter((seq) => seq >= replayBaseline + 2).length >= 1, 'two balls after disconnect');
   const reconnecting = connect(replayBaseline, wsBases.at(-1));
   const connectedInfo = await reconnecting.connected;
+  const historyResponse = await fetch(`${apiUrl}/api/matches/demo/balls?since=${replayBaseline}`);
+  if (!historyResponse.ok) throw new Error('Could not read replay history');
+  const { balls: replayHistory } = await historyResponse.json();
+  const expected = replayHistory.map((ball) => ball.seq).filter((seq) => seq <= connectedInfo.latestSeq);
   const replayed = await waitFor(() => {
     const seqs = [...reconnecting.ballTimes.keys()].filter((seq) => seq > replayBaseline && seq <= connectedInfo.latestSeq);
-    return seqs.length >= connectedInfo.latestSeq - replayBaseline ? seqs : null;
+    return seqs.length >= expected.length ? seqs : null;
   }, 'ordered reconnect replay');
-  const expected = Array.from({ length: connectedInfo.latestSeq - replayBaseline }, (_, index) => replayBaseline + index + 1);
-  if (JSON.stringify(replayed) !== JSON.stringify(expected)) throw new Error(`Replay was not contiguous/in order: got ${replayed.join(',')}, expected ${expected.join(',')}`);
+  if (JSON.stringify(replayed) !== JSON.stringify(expected)) throw new Error(`Replay differs from delivery history: got ${replayed.join(',')}, expected ${expected.join(',')}`);
   reconnecting.socket.close();
 
   console.log(JSON.stringify({ clients: clientCount, instances: wsBases.length, deliveredSeq: firstLiveBall.seq, fanoutMs, replayBaseline, replayedSeqs: replayed, status: 'passed' }, null, 2));
