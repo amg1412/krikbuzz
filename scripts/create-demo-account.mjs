@@ -1,0 +1,12 @@
+const base = (process.env.API_URL ?? 'http://localhost:3001').replace(/\/$/, '');
+const email = process.env.DEMO_EMAIL ?? 'demo@krikbuzz.example';
+const password = process.env.DEMO_PASSWORD;
+if (!password || password.length < 8) throw new Error('Set DEMO_PASSWORD to the demo account password (at least 8 characters).');
+const body = JSON.stringify({ email, password, name: 'Demo Fan' });
+const headers = { 'Content-Type': 'application/json' };
+const signup = await fetch(`${base}/api/auth/signup`, { method: 'POST', headers, body });
+if (!signup.ok && signup.status !== 409) throw new Error((await signup.json()).error ?? `Signup failed: ${signup.status}`);
+const login = await fetch(`${base}/api/auth/login`, { method: 'POST', headers, body });
+const result = await login.json();
+if (!login.ok) throw new Error(result.error ?? `Login failed: ${login.status}`);
+console.log(`Demo account ${signup.ok ? 'created' : 'already exists'}; login verified for ${result.user.email}.`);

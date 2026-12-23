@@ -1,0 +1,36 @@
+# Dependencies, generated output, and caches
+node_modules/
+dist/
+dist-server/
+.vite/
+.vercel/
+coverage/
+*.tsbuildinfo
+.eslintcache
+
+# Local secrets and persistent user data
+.env
+.env.*
+!.env.example
+data/
+.aws/
+.ssh/
+.codex/
+.agents/
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+service-account*.json
+
+# Logs, temporary files, and editor/OS artifacts
+*.log
+*.tmp
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
